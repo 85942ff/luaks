@@ -1,0 +1,1076 @@
+local repo = 'https://raw.githubusercontent.com/deividcomsono/Obsidian/main/'
+
+local Library = loadstring(game:HttpGet(repo .. 'Library.lua'))()
+local ThemeManager = loadstring(game:HttpGet(repo .. 'addons/ThemeManager.lua'))()
+local SaveManager = loadstring(game:HttpGet(repo .. 'addons/SaveManager.lua'))()
+local Options = Library.Options
+local Toggles = Library.Toggles
+Library.ShowToggleFrameInKeybinds = true 
+Library.ShowCustomCursor = true
+Library.NotifySide = "Right"
+
+local Window = Library:CreateWindow({
+	Title = ' 暴力区 | NOLSAKEN',
+	Footer = "luau - NOLSAKEN Team",
+    Center = true,
+	AutoShow = true,
+	Resizable = true,
+	ShowCustomCursor = true,
+	NotifySide = "Right",
+	TabPadding = 8,
+	MenuFadeTime = 0
+})
+
+local Tabs = {
+    A = Window:AddTab("主要", "sword"),
+    B = Window:AddTab("视觉", "scan-eye"),
+    ["UI Settings"] = Window:AddTab("设置", "settings"),
+}
+local D = Tabs.A:AddRightGroupbox("打击", "swords")
+local E = Tabs.B:AddLeftGroupbox("ESP", "eye")
+local A = Tabs.A:AddLeftGroupbox("玩家", "users")
+local M = Tabs.A:AddLeftGroupbox("自动", "gamepad")
+local O = Tabs.A:AddRightGroupbox("发电机", "zap")
+local P = Tabs.B:AddRightGroupbox("视角", "camera")
+local Y = Tabs.B:AddRightGroupbox("视觉", "monitor")
+local Q = Tabs.B:AddLeftGroupbox("视野", "camera")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local fovvalue = 70
+local fovenabled = false
+local function updatefov()
+    if fovenabled then
+        workspace.CurrentCamera.FieldOfView = fovvalue
+    end
+end
+Q:AddToggle("CustomFOV", {
+    Text = "启用视野",
+    Default = false,
+    Callback = function(v)
+        fovenabled = v
+        if v then
+            workspace.CurrentCamera.FieldOfView = fovvalue
+        else
+            workspace.CurrentCamera.FieldOfView = 70
+        end
+    end,
+})
+Q:AddSlider("FieldOfView", {
+    Text = "视野缩聚",
+    Default = 70,
+    Min = 60,
+    Max = 120,
+    Rounding = 1,
+    Callback = function(v)
+        fovvalue = v
+        if fovenabled then
+            workspace.CurrentCamera.FieldOfView = v
+        end
+    end,
+})
+RunService.RenderStepped:Connect(function()
+    if fovenabled then
+        workspace.CurrentCamera.FieldOfView = fovvalue
+    end
+end)
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local HighlightControl = {
+    Enabled = false,
+    Connection = nil,
+    CurrentColor = Color3.new(1, 1, 1),
+    Original = {
+        Ambient = Lighting.Ambient,
+        ColorShift_Bottom = Lighting.ColorShift_Bottom,
+        ColorShift_Top = Lighting.ColorShift_Top
+    }
+}
+Y:AddToggle("NightVision", {
+    Text = "夜视",
+    Default = false,
+    Callback = function(state)
+        HighlightControl.Enabled = state
+        if HighlightControl.Connection then
+            HighlightControl.Connection:Disconnect()
+            HighlightControl.Connection = nil
+        end
+        if state then
+            HighlightControl.Connection = RunService.RenderStepped:Connect(function()
+                Lighting.Ambient = HighlightControl.CurrentColor
+                Lighting.ColorShift_Bottom = HighlightControl.CurrentColor
+                Lighting.ColorShift_Top = HighlightControl.CurrentColor
+            end)
+        else
+            Lighting.Ambient = HighlightControl.Original.Ambient
+            Lighting.ColorShift_Bottom = HighlightControl.Original.ColorShift_Bottom
+            Lighting.ColorShift_Top = HighlightControl.Original.ColorShift_Top
+        end
+    end
+}):AddColorPicker("NightVisionColor", {
+    Title = "夜视颜色",
+    Default = Color3.new(1, 1, 1),
+    Transparency = 0,
+    Callback = function(color)
+        HighlightControl.CurrentColor = color
+    end
+})
+P:AddToggle("FreeCameraToggle", {
+    Text = "自由视角",
+    Default = false,
+    Callback = function(Value)
+        local player = game:GetService("Players").LocalPlayer
+        if Value then
+            player.CameraMaxZoomDistance = 100
+            player.CameraMode = Enum.CameraMode.Classic
+        else
+            player.CameraMaxZoomDistance = 0
+            player.CameraMode = Enum.CameraMode.Classic
+        end
+    end
+})
+local function asr()
+    local se = RS.Remotes.Generator.SkillCheckEvent
+    local sr = RS.Remotes.Generator.SkillCheckResultEvent
+    
+    local function conn()
+        if sc then
+            sc:Disconnect()
+        end
+        sc = se.OnClientEvent:Connect(function(g, pt)
+            task.delay(0.1, function()
+                sr:FireServer("success", 1, g, pt)
+                
+                Library:Notify({
+                    Title = "NOLSAKEN",
+                    Description = "成功修复一次发电机",
+                    Time = 6
+                })
+                Library:Notify({
+                    Title = "NOLSAKEN",
+                    Description = "发电机试图向服务器发送事件，已将事件修改",
+                    Time = 6
+                })
+                local Sound = Instance.new("Sound")
+                Sound.SoundId = "rbxassetid://4590662766"
+                Sound.Parent = game:GetService("SoundService")
+                Sound.Volume = 5
+                Sound:Play()
+                Sound.Ended:Wait()
+                Sound:Destroy()
+            end)
+            task.delay(0.5, conn)
+        end)
+    end
+    conn()
+    
+    if uc then
+        uc:Disconnect()
+    end
+    uc = Run.Heartbeat:Connect(function()
+        if not ar then
+            if uc then
+                uc:Disconnect()
+            end
+            return
+        end
+        pcall(function()
+            local gui = plr.PlayerGui:FindFirstChild("SkillCheckPromptGui")
+            if gui and gui.Enabled then
+                gui.Enabled = false
+            end
+        end)
+    end)
+    
+    spawn(function()
+        while task.wait(0.5) do
+            if not ar then
+                if sc then
+                    sc:Disconnect()
+                end
+                if uc then
+                    uc:Disconnect()
+                end
+                break
+            end
+            pcall(function()
+                for _, a in pairs(workspace.Map:GetChildren()) do
+                    local g = a:FindFirstChild("Generator")
+                    if g then
+                        for _, pt in pairs(g:GetChildren()) do
+                            if pt.Name:find("GeneratorPoint") then
+                                sr:FireServer("start", 0, g, pt)
+                                return
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+O:AddToggle("ar", {
+    Text = "自动修机",
+    Default = false,
+    Callback = function(v)
+        ar = v
+        if v then
+            asr()
+        end
+    end,
+})
+M:AddToggle("AutoUnhookToggle", {
+    Text = "自动挣脱",
+    Default = false,
+    Callback = function(Value)
+        if Value then
+            _G.AutoUnhook = true
+            spawn(function()
+                while _G.AutoUnhook and wait() do
+                    pcall(function()
+                        game:GetService("ReplicatedStorage").Remotes.Carry.SelfUnHookEvent:FireServer()
+                    end)
+                end
+            end)
+        else
+            _G.AutoUnhook = false
+        end
+    end
+})
+A:AddToggle("SpeedToggle", {
+    Text = "启用 加速",
+    Default = false,
+    Callback = function(Value)
+        if Value then
+            sd = game:GetService("RunService").Heartbeat:Connect(function()
+                if game:GetService("Players").LocalPlayer.Character and game:GetService("Players").LocalPlayer.Character.Humanoid and game:GetService("Players").LocalPlayer.Character.Humanoid.Parent then
+                    if game:GetService("Players").LocalPlayer.Character.Humanoid.MoveDirection.Magnitude > 0 then
+                        game:GetService("Players").LocalPlayer.Character:TranslateBy(game:GetService("Players").LocalPlayer.Character.Humanoid.MoveDirection * S / 20)
+                    end
+                end
+            end)
+        elseif sd then
+            sd:Disconnect()
+            sd = nil
+        end
+    end,
+})
+A:AddSlider("SpeedSlider", {
+    Text = "速度",
+    Default = 10,
+    Min = 0,
+    Max = 30,
+    Rounding = 1,
+    Compact = true,
+    Callback = function(Value)
+        S = Value
+    end,
+})
+A:AddDivider()
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local noclipEnabled = false
+A:AddToggle("NoclipToggle", {
+    Text = "穿墙",
+    Default = false,
+    Callback = function(Value)
+        noclipEnabled = Value
+        if Value then
+            spawn(function()
+                while noclipEnabled do
+                    if player.Character then
+                        for _, part in pairs(player.Character:GetDescendants()) do
+                            if part:IsA("BasePart") then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                    wait(0.1)
+                end
+            end)
+        else
+            if player.Character then
+                for _, part in pairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = true
+                    end
+                end
+            end
+        end
+    end,
+})
+D:AddToggle("KillAuraToggle", {
+    Text = "自动杀手 秒砍人",
+    Default = false,
+    Callback = function(Value)
+        if Value then
+            _G.KillAura = true
+            spawn(function()
+                while _G.KillAura and wait() do
+                    pcall(function()
+                        local player = game:GetService("Players").LocalPlayer
+                        local character = player.Character
+                        if character and character:FindFirstChild("HumanoidRootPart") then
+                            local playerPos = character.HumanoidRootPart.Position
+                            for _, otherPlayer in pairs(game:GetService("Players"):GetPlayers()) do
+                                if otherPlayer ~= player and otherPlayer.Character and otherPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                                    local otherPos = otherPlayer.Character.HumanoidRootPart.Position
+                                    local distance = (playerPos - otherPos).Magnitude
+                                    if distance <= (_G.KillAuraDistance or 15) then
+                                        game:GetService("ReplicatedStorage").Remotes.Attacks.BasicAttack:FireServer()
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                    end)
+                end
+            end)
+        else
+            _G.KillAura = false
+        end
+    end,
+})
+D:AddSlider("KillAuraDistance", {
+    Text = "自动秒砍人触发距离",
+    Default = 15,
+    Min = 5,
+    Max = 50,
+    Rounding = 1,
+    Compact = false,
+    Callback = function(Value)
+        _G.KillAuraDistance = Value
+    end,
+})
+local se = {
+    en = false,
+    con = nil,
+    oc = Color3.fromRGB(255, 255, 255),
+    fc = Color3.fromRGB(255, 255, 255),
+    ft = 0.5,
+    ot = 0.1,
+    is = true 
+}
+local ke = {
+    en = false,
+    con = nil,
+    oc = Color3.fromRGB(255, 0, 0),
+    fc = Color3.fromRGB(255, 0, 0),
+    ft = 0.5,
+    ot = 0.1,
+    is = true  
+}
+local lp = game:GetService("Players").LocalPlayer
+local function isSv(p)
+    if p.Team then
+        return p.Team.Name:lower():find("survivor") ~= nil
+    end
+    return false
+end
+local function isKl(p)
+    if p.Team then
+        return p.Team.Name:lower():find("killer") ~= nil
+    end
+    return false
+end
+local function getPn(m)
+    for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+        if p.Character == m then
+            return p.Name
+        end
+    end
+    return m.Name
+end
+local function isSlf(m)
+    return m == lp.Character
+end
+local function getHl(m)
+    local h = m:FindFirstChildOfClass("Humanoid")
+    if h and h.MaxHealth > 0 then
+        return math.floor((h.Health / h.MaxHealth) * 100) .. "%"
+    end
+    return "0%"
+end
+local function getDs(m)
+    if lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") then
+        local rp = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+        if rp then
+            return math.floor((lp.Character.HumanoidRootPart.Position - rp.Position).Magnitude)
+        end
+    end
+    return "N/A"
+end
+local function ahs(h, s)
+    h.FillColor = s.fc
+    h.FillTransparency = s.ft or 0.5
+    h.OutlineColor = s.oc
+    h.OutlineTransparency = s.ot or 0.1
+end
+local function ce(m, et)
+    if not m:IsA("Model") then return end
+    local s = et == "Survivor" and se or ke
+    if s.is and isSlf(m) then return end
+    local pt = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+    if not pt then return end
+    local px = et
+    for _, n in ipairs({px.."Billboard", px.."Highlight"}) do
+        local o = m:FindFirstChild(n)
+        if o then o:Destroy() end
+    end
+    local bg = Instance.new("BillboardGui", m)
+    bg.Name = px.."Billboard"
+    bg.Adornee = pt
+    bg.Size = UDim2.new(0, 150, 0, 60)
+    bg.StudsOffset = Vector3.new(0, 2, 0)
+    bg.AlwaysOnTop = true
+    local nl = Instance.new("TextLabel", bg)
+    nl.Name = "NameLabel"
+    nl.Size = UDim2.new(1, 0, 0, 24)
+    nl.Position = UDim2.new(0, 0, 0, 0)
+    nl.BackgroundTransparency = 1
+    nl.Text = getPn(m)
+    nl.TextColor3 = s.oc
+    nl.TextSize = 20
+    nl.Font = Enum.Font.Oswald
+    nl.TextStrokeTransparency = 0
+    nl.TextStrokeColor3 = Color3.new(0, 0, 0)
+    local dl = Instance.new("TextLabel", bg)
+    dl.Name = "DistanceLabel"
+    dl.Position = UDim2.new(0, 0, 0, 24)
+    dl.Size = UDim2.new(1, 0, 0, 18)
+    dl.BackgroundTransparency = 1
+    dl.Text = "距离:"..getDs(m)
+    dl.TextColor3 = s.oc
+    dl.TextSize = 16
+    dl.Font = Enum.Font.Oswald
+    dl.TextStrokeTransparency = 0
+    dl.TextStrokeColor3 = Color3.new(0, 0, 0)
+    local hl = Instance.new("TextLabel", bg)
+    hl.Name = "HealthLabel"
+    hl.Position = UDim2.new(0, 0, 0, 42)
+    hl.Size = UDim2.new(1, 0, 0, 18)
+    hl.BackgroundTransparency = 1
+    hl.Text = "血量:"..getHl(m)
+    hl.TextColor3 = s.oc
+    hl.TextSize = 16
+    hl.Font = Enum.Font.Oswald
+    hl.TextStrokeTransparency = 0
+    hl.TextStrokeColor3 = Color3.new(0, 0, 0)
+    local hl = Instance.new("Highlight", m)
+    hl.Name = px.."Highlight"
+    ahs(hl, s)
+end
+local function ue(m, et)
+    if not m:IsA("Model") then return end
+    local s = et == "Survivor" and se or ke
+    if s.is and isSlf(m) then return end
+    local bg = m:FindFirstChild(et.."Billboard")
+    if not bg then return end
+    local nl = bg:FindFirstChild("NameLabel")
+    if nl then
+        nl.Text = getPn(m)
+    end
+    local dl = bg:FindFirstChild("DistanceLabel")
+    if dl then
+        dl.Text = "距离:"..getDs(m)
+    end
+    local hl = bg:FindFirstChild("HealthLabel")
+    if hl then
+        hl.Text = "血量:"..getHl(m)
+    end
+end
+local function cle(px)
+    for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+        if p.Character then
+            for _, n in ipairs({px.."Billboard", px.."Highlight"}) do
+                local i = p.Character:FindFirstChild(n)
+                if i then i:Destroy() end
+            end
+        end
+    end
+end
+local function onCharacterAdded(character)
+    if not character then return end
+    local function setupESP()
+        local p = game:GetService("Players"):GetPlayerFromCharacter(character)
+        if not p then return end
+        task.wait(0.5)
+        if se.en and isSv(p) and not (se.is and p == lp) then
+            ce(character, "Survivor")
+        elseif ke.en and isKl(p) and not (ke.is and p == lp) then
+            ce(character, "Killer")
+        end
+    end
+    if character:FindFirstChild("HumanoidRootPart") then
+        setupESP()
+    else
+        local connection
+        connection = character.ChildAdded:Connect(function(child)
+            if child.Name == "HumanoidRootPart" then
+                if connection then
+                    connection:Disconnect()
+                end
+                setupESP()
+            end
+        end)
+    end
+end
+local function setupPlayerListeners()
+    for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+        if p.Character then
+            onCharacterAdded(p.Character)
+        end
+        p.CharacterAdded:Connect(onCharacterAdded)
+    end
+    game:GetService("Players").PlayerAdded:Connect(function(p)
+        p.CharacterAdded:Connect(onCharacterAdded)
+    end)
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+    for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+        if p.Character then
+            if se.en and isSv(p) and not (se.is and p == lp) then
+                ue(p.Character, "Survivor")
+            elseif ke.en and isKl(p) and not (ke.is and p == lp) then
+                ue(p.Character, "Killer")
+            end
+        end
+    end
+end)
+setupPlayerListeners()
+E:AddToggle("GhostHighlight", {
+    Text = "幸存者",
+    Default = false,
+    Callback = function(st)
+        se.en = st
+        if st then
+            for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                if p.Character and isSv(p) and not (se.is and p == lp) then
+                    ce(p.Character, "Survivor")
+                end
+            end
+        else
+            cle("Survivor")
+        end
+    end
+}):AddColorPicker("SurvivorColor", {
+    Default = Color3.new(255, 255, 255),
+    Title = "幸存者颜色",
+    Transparency = 0,
+    Callback = function(Value)
+        se.oc = Value
+        se.fc = Value
+        if se.en then
+            cle("Survivor")
+            for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                if p.Character and isSv(p) and not (se.is and p == lp) then
+                    ce(p.Character, "Survivor")
+                end
+            end
+        end
+    end,
+})
+E:AddToggle("GhostHighlight", {
+    Text = "杀手",
+    Default = false,
+    Callback = function(st)
+        ke.en = st
+        if st then
+            for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                if p.Character and isKl(p) and not (ke.is and p == lp) then
+                    ce(p.Character, "Killer")
+                end
+            end
+        else
+            cle("Killer")
+        end
+    end
+}):AddColorPicker("KillerColor", {
+    Default = Color3.new(255, 0, 0),
+    Title = "杀手颜色",
+    Transparency = 0,
+    Callback = function(Value)
+        ke.oc = Value
+        ke.fc = Value
+        if ke.en then
+            cle("Killer")
+            for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                if p.Character and isKl(p) and not (ke.is and p == lp) then
+                    ce(p.Character, "Killer")
+                end
+            end
+        end
+    end,
+})
+E:AddToggle('ESPToggle', {
+    Text = '逃生拉杆',
+    Default = false,
+    Callback = function(state)
+        local XK, NB = "ExitLever", "逃生拉杆"
+        local Color = Color3.new(1, 1, 0)
+        local function createESP(v)
+            local adornee = v.PrimaryPart or v:FindFirstChild("HumanoidRootPart") or v:FindFirstChild("Torso")
+            if not adornee then return end
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "ESPHighlight"
+            highlight.Parent = v
+            highlight.Adornee = v
+            highlight.FillColor = Color
+            highlight.OutlineColor = Color3.new(0, 0, 0)
+            highlight.FillTransparency = 0.8
+            highlight.OutlineTransparency = 0
+            local billboard = Instance.new("BillboardGui")
+            billboard.Name = "ESPBillboard"
+            billboard.Parent = v
+            billboard.Adornee = adornee
+            billboard.Size = UDim2.new(0, 100, 0, 40)
+            billboard.StudsOffset = Vector3.new(0, 3, 0)
+            billboard.AlwaysOnTop = true
+            local nameLabel = Instance.new("TextLabel")
+            nameLabel.Parent = billboard
+            nameLabel.Size = UDim2.new(1, 0, 1, 0)
+            nameLabel.BackgroundTransparency = 1
+            nameLabel.Text = NB
+            nameLabel.TextColor3 = Color
+            nameLabel.TextStrokeTransparency = 0
+            nameLabel.TextScaled = false
+            nameLabel.TextSize = 18
+            nameLabel.Font = Enum.Font.Oswald
+            nameLabel.TextStrokeColor3 = Color3.new(1, 1, 0)
+        end
+        if state then
+            ESPConnection = workspace.DescendantAdded:Connect(function(v)
+                if v:IsA("Model") and v.Name == XK then createESP(v) end
+            end)
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("Model") and v.Name == XK then createESP(v) end
+            end
+        else
+            if ESPConnection then ESPConnection:Disconnect() end
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("Model") and v.Name == XK then
+                    if v:FindFirstChild("ESPBillboard") then v.ESPBillboard:Destroy() end
+                    if v:FindFirstChild("ESPHighlight") then v.ESPHighlight:Destroy() end
+                end
+            end
+        end
+    end
+})
+local generatorSettings = {
+    en = false,
+    color = Color3.new(0, 1, 0),
+    con = nil,
+    updateCon = nil,
+    trackedGenerators = {},
+    maxDistance = 200
+}
+local function getDistanceFromCharacter(obj)
+    local character = game.Players.LocalPlayer.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then
+        return math.huge
+    end
+    local rootPart = character.HumanoidRootPart
+    local objPart = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
+    if not objPart then
+        return math.huge
+    end
+    return (rootPart.Position - objPart.Position).Magnitude
+end
+E:AddToggle('GeneratorESP', {
+    Text = '透视发电机',
+    Default = false,
+    Callback = function(state)
+        generatorSettings.en = state
+        if state then
+            local function createGeneratorESP(v)
+                if v.Name == "Generator" and v:IsA("Model") then
+                    local progress = v:GetAttribute("RepairProgress") or 0
+                    local displayText = string.format("发电机[进度:%d%%]", math.floor(progress * 100))
+                    if v:FindFirstChild("GeneratorBillboard") then
+                        v.GeneratorBillboard:Destroy()
+                    end
+                    if v:FindFirstChild("GeneratorHighlight") then
+                        v.GeneratorHighlight:Destroy()
+                    end
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Name = "GeneratorBillboard"
+                    billboard.Parent = v
+                    billboard.Adornee = v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart")
+                    billboard.Size = UDim2.new(0, 150, 0, 30)
+                    billboard.StudsOffset = Vector3.new(0, 2, 0)
+                    billboard.AlwaysOnTop = true
+                    local nameLabel = Instance.new("TextLabel")
+                    nameLabel.Parent = billboard
+                    nameLabel.Size = UDim2.new(1, 0, 1, 0)
+                    nameLabel.BackgroundTransparency = 1
+                    nameLabel.Text = displayText
+                    nameLabel.TextColor3 = generatorSettings.color
+                    nameLabel.TextStrokeTransparency = 0
+                    nameLabel.TextScaled = false
+                    nameLabel.TextSize = 16
+                    nameLabel.Font = Enum.Font.Oswald
+                    nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+                    nameLabel.TextWrapped = true
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "GeneratorHighlight"
+                    highlight.Parent = v
+                    highlight.FillColor = generatorSettings.color
+                    highlight.FillTransparency = 0.5
+                    highlight.OutlineColor = generatorSettings.color
+                    highlight.OutlineTransparency = 0.1
+                    generatorSettings.trackedGenerators[v] = {
+                        billboard = billboard,
+                        highlight = highlight
+                    }
+                end
+            end
+            generatorSettings.con = workspace.DescendantAdded:Connect(function(v)
+                if v.Name == "Generator" and v:IsA("Model") then
+                    task.wait(0.5)
+                    createGeneratorESP(v)
+                end
+            end)
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v.Name == "Generator" and v:IsA("Model") then
+                    createGeneratorESP(v)
+                end
+            end
+            if not generatorSettings.updateCon then
+                generatorSettings.updateCon = game:GetService("RunService").Heartbeat:Connect(function()
+                    for generator, espObjects in pairs(generatorSettings.trackedGenerators) do
+                        if generator.Parent then
+                            local distance = getDistanceFromCharacter(generator)
+                            local progress = generator:GetAttribute("RepairProgress") or 0
+                            local billboard = espObjects.billboard
+                            if billboard and billboard.Parent then
+                                local nameLabel = billboard:FindFirstChildOfClass("TextLabel")
+                                if nameLabel then
+                                    nameLabel.Text = string.format("发电机[进度:%d%%]", math.floor(progress * 100))
+                                    billboard.Enabled = distance <= generatorSettings.maxDistance
+                                end
+                            end
+                            local highlight = espObjects.highlight
+                            if highlight and highlight.Parent then
+                                highlight.Enabled = distance <= generatorSettings.maxDistance
+                            end
+                        else
+                            generatorSettings.trackedGenerators[generator] = nil
+                        end
+                    end
+                end)
+            end
+        else
+            if generatorSettings.con then
+                generatorSettings.con:Disconnect()
+                generatorSettings.con = nil
+            end
+            if generatorSettings.updateCon then
+                generatorSettings.updateCon:Disconnect()
+                generatorSettings.updateCon = nil
+            end
+            for generator, espObjects in pairs(generatorSettings.trackedGenerators) do
+                if espObjects.billboard then
+                    espObjects.billboard:Destroy()
+                end
+                if espObjects.highlight then
+                    espObjects.highlight:Destroy()
+                end
+            end
+            generatorSettings.trackedGenerators = {}
+        end
+    end
+}):AddColorPicker("GeneratorColor", {
+    Default = Color3.new(0, 1, 0),
+    Title = "发电机颜色",
+    Transparency = 0,
+    Callback = function(Value)
+        generatorSettings.color = Value
+        if generatorSettings.en then
+            for generator, espObjects in pairs(generatorSettings.trackedGenerators) do
+                if espObjects.billboard then
+                    local nameLabel = espObjects.billboard:FindFirstChildOfClass("TextLabel")
+                    if nameLabel then
+                        nameLabel.TextColor3 = Value
+                    end
+                end
+                if espObjects.highlight then
+                    espObjects.highlight.FillColor = Value
+                    espObjects.highlight.OutlineColor = Value
+                end
+            end
+        end
+    end,
+})
+local SelectedColor = Color3.new(0.5, 0, 0.5)
+E:AddToggle('MyToggle', {
+    Text = '透视 钩子',
+    Default = false,
+    Callback = function(state)
+        if state then
+            DoorConnection = workspace.DescendantAdded:Connect(function(v)
+                if v.Name == "Hook" and v:IsA("Model") then
+                    local room = v.Parent
+                    local displayText = "钩子"
+                    if room and room:IsA("Model") then
+                        local roomNumber = tonumber(room.Name)
+                        if roomNumber then
+                            displayText = "钩子" .. roomNumber
+                        else
+                            displayText = room.Name
+                        end
+                    end
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "HookHighlight"
+                    highlight.Parent = v
+                    highlight.FillColor = SelectedColor
+                    highlight.OutlineColor = SelectedColor
+                    highlight.FillTransparency = 0.5
+                    highlight.OutlineTransparency = 0
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Name = "HookBillboard"
+                    billboard.Parent = v
+                    billboard.Adornee = v
+                    billboard.Size = UDim2.new(0, 50, 0, 30)
+                    billboard.StudsOffset = Vector3.new(0, 1, 0)
+                    billboard.AlwaysOnTop = true
+                    local nameLabel = Instance.new("TextLabel")
+                    nameLabel.Parent = billboard
+                    nameLabel.Size = UDim2.new(1, 0, 1, 0)
+                    nameLabel.BackgroundTransparency = 1
+                    nameLabel.Text = displayText
+                    nameLabel.TextColor3 = SelectedColor
+                    nameLabel.TextStrokeTransparency = 0.2
+                    nameLabel.TextScaled = false
+                    nameLabel.TextSize = 18
+                    nameLabel.Font = Enum.Font.Oswald
+                    nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+                end
+            end)
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v.Name == "Hook" and v:IsA("Model") then
+                    local room = v.Parent
+                    local displayText = "钩子"
+                    if room and room:IsA("Model") then
+                        local roomNumber = tonumber(room.Name)
+                        if roomNumber then
+                            displayText = "钩子" .. roomNumber
+                        else
+                            displayText = room.Name
+                        end
+                    end
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "HookHighlight"
+                    highlight.Parent = v
+                    highlight.FillColor = SelectedColor
+                    highlight.OutlineColor = SelectedColor
+                    highlight.FillTransparency = 0.5
+                    highlight.OutlineTransparency = 0
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Name = "HookBillboard"
+                    billboard.Parent = v
+                    billboard.Adornee = v
+                    billboard.Size = UDim2.new(0, 50, 0, 30)
+                    billboard.StudsOffset = Vector3.new(0, 1, 0)
+                    billboard.AlwaysOnTop = true
+                    local nameLabel = Instance.new("TextLabel")
+                    nameLabel.Parent = billboard
+                    nameLabel.Size = UDim2.new(1, 0, 1, 0)
+                    nameLabel.BackgroundTransparency = 1
+                    nameLabel.Text = displayText
+                    nameLabel.TextColor3 = SelectedColor
+                    nameLabel.TextStrokeTransparency = 0.2
+                    nameLabel.TextScaled = false
+                    nameLabel.TextSize = 18
+                    nameLabel.Font = Enum.Font.Oswald
+                    nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+                end
+            end
+        else
+            if DoorConnection then
+                DoorConnection:Disconnect()
+            end
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v.Name == "Hook" and v:IsA("Model") then
+                    if v:FindFirstChild("HookHighlight") then
+                        v.HookHighlight:Destroy()
+                    end
+                    if v:FindFirstChild("HookBillboard") then
+                        v.HookBillboard:Destroy()
+                    end
+                end
+            end
+        end
+    end
+}):AddColorPicker("ColorPicker1", {
+    Default = Color3.new(0.5, 0, 0.5),
+    Title = "钩子颜色",
+    Transparency = 0,
+    Callback = function(Value)
+        SelectedColor = Value
+        if DoorConnection then
+            for i, v in pairs(workspace:GetDescendants()) do
+                if v.Name == "Hook" and v:IsA("Model") then
+                    if v:FindFirstChild("HookHighlight") then
+                        local highlight = v.HookHighlight
+                        highlight.FillColor = SelectedColor
+                        highlight.OutlineColor = SelectedColor
+                    end
+                    if v:FindFirstChild("HookBillboard") then
+                        local textLabel = v.HookBillboard:FindFirstChildOfClass("TextLabel")
+                        if textLabel then
+                            textLabel.TextColor3 = SelectedColor
+                        end
+                    end
+                end
+            end
+        end
+    end,
+})
+local function IsKiller()
+	return plr.Team and plr.Team.Name == "Killer"
+end
+local function asp()
+	local dg = RS.Remotes.Pallet.Jason["Destroy-Global"]
+	local pc = Run.Heartbeat:Connect(function()
+		if not ap or not IsKiller() then
+			pc:Disconnect()
+			return
+		end
+		pcall(function()
+			local c = plr.Character
+			if not c then
+				return
+			end
+			local h = c:FindFirstChild("HumanoidRootPart")
+			if not h then
+				return
+			end
+			local n, d = nil, 7
+			for _, pt in pairs(CS:GetTagged("PalletPointSlide")) do
+				if pt:IsA("Part") then
+					local di = (h.Position - pt.Position).Magnitude
+					if di <= d then
+						d = di
+						n = pt
+					end
+				end
+			end
+			if n then
+				dg:FireServer(n)
+			end
+		end)
+	end)
+end
+M:AddToggle("lag", {
+	Text = "卡服",
+	Default = false,
+	Callback = function(v)
+		lag = v
+		if v then
+			if not lc then
+				lc = RS.Remotes.TimeUpdateEvent.OnClientEvent:Connect(function(_, r)
+					if r == 3 and plr.Team and plr.Team.Name == "Spectator" then
+						spawn(function()
+							while lag do
+								RS.Remotes.Game.loadcharevent:FireServer()
+								task.wait(0.01)
+							end
+						end)
+					end
+				end)
+			end
+		else
+			if lc then
+				lc:Disconnect()
+				lc = nil
+			end
+		end
+	end,
+})
+M:AddToggle("ap", {
+	Text = "自动砸板",
+	Default = false,
+	Callback = function(v)
+		if v and not IsKiller() then
+			return
+		end
+		ap = v
+		if v then
+			asp()
+		end
+	end,
+})
+M:AddButton({
+	Text = "直接获胜",
+	Callback = function()
+		pcall(function()
+			local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if not h then
+				return
+			end
+			for _, o in ipairs(workspace.Map:GetDescendants()) do
+				if o.Name == "Finishline" and o:IsA("Part") then
+					local t = o:FindFirstChildOfClass("TouchTransmitter")
+					if t then
+						firetouchinterest(h, o, 0)
+						return
+					end
+				end
+			end
+		end)
+	end,
+})
+local MenuGroup = Tabs["UI Settings"]:AddLeftGroupbox("调试功能")
+MenuGroup:AddToggle("KeybindMenuOpen", {
+    Default = Library.KeybindFrame.Visible,
+    Text = "快捷菜单",
+    Callback = function(value)
+        Library.KeybindFrame.Visible = value
+    end,
+})
+MenuGroup:AddToggle("ShowCustomCursor", {
+    Text = "自定义光标",
+    Default = true,
+    Callback = function(Value)
+        Library.ShowCustomCursor = Value
+    end,
+})
+MenuGroup:AddDropdown("NotificationSide", {
+    Values = { "左", "右" },
+    Default = "右",
+    Text = "通知位置",
+    Callback = function(Value)
+        Library:SetNotifySide(Value)
+    end,
+})
+MenuGroup:AddDropdown("DPIDropdown", {
+    Values = { "25%", "50%", "75%", "100%", "125%", "150%", "175%", "200%" },
+    Default = "100%",
+    Text = "UI大小",
+    Callback = function(Value)
+        Value = Value:gsub("%%", "")
+        local DPI = tonumber(Value)
+        Library:SetDPIScale(DPI)
+    end,
+})
+MenuGroup:AddDivider()  
+MenuGroup:AddLabel("Menu bind")  
+    :AddKeyPicker("MenuKeybind", { 
+        Default = "RightShift",  
+        NoUI = true,            
+        Text = "Menu keybind"    
+    })
+MenuGroup:AddButton("删除UI", function()
+    Library:Unload()  
+end)
+ThemeManager:SetLibrary(Library)  
+SaveManager:SetLibrary(Library)   
+SaveManager:IgnoreThemeSettings() 
+SaveManager:SetIgnoreIndexes({ "MenuKeybind" })  
+ThemeManager:SetFolder("MyScriptHub")            
+SaveManager:SetFolder("MyScriptHub/specific-game")  
+SaveManager:SetSubFolder("specific-place")       
+SaveManager:BuildConfigSection(Tabs["UI Settings"])  
+ThemeManager:ApplyToTab(Tabs["UI Settings"])
+SaveManager:LoadAutoloadConfig()
